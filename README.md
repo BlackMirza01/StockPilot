@@ -48,3 +48,7 @@ PYTHONPATH=. pytest -q
 - Transfers post `transfer_out` immediately, then `transfer_in` on confirm.
 - Sending a PO bumps `on_order`; receiving creates receipt movements and drains it.
 - Reorder page is a plain 4-week moving average — not fancy, just enough to spot lows.
+
+## About the code
+
+This project was made with AI assistance. All fixing and code review was done by me ([BlackMirza01](https://github.com/BlackMirza01)).

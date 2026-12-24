@@ -1,0 +1,50 @@
+# StockPilot
+
+Multi-warehouse inventory and purchasing. Append-only stock movements with a cached stock_levels table, purchase orders, JWT roles.
+
+## Stack
+
+- Backend: FastAPI + SQLAlchemy 2 + SQLite on `:8101`
+- Frontend: Vite + React + TS on `:5201`
+
+## Run
+
+```bash
+./run.sh
+```
+
+That seeds the DB (first time), starts the API, then the UI. Or do it by hand:
+
+```bash
+# API
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+PYTHONPATH=. python -m app.seed
+PYTHONPATH=. uvicorn app.main:app --reload --port 8101
+
+# UI (other terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+Demo login: `admin@stockpilot.local` / `password123`  
+Also: `buyer@`, `ops@`, `viewer@` with the same password.
+
+## Tests
+
+```bash
+cd backend
+source .venv/bin/activate
+PYTHONPATH=. pytest -q
+```
+
+## Notes
+
+- Movements take an `Idempotency-Key` header. Same key returns the original row instead of double-posting.
+- Trying to drive stock negative returns **409** and leaves balances alone.
+- Transfers post `transfer_out` immediately, then `transfer_in` on confirm.
+- Sending a PO bumps `on_order`; receiving creates receipt movements and drains it.
+- Reorder page is a plain 4-week moving average — not fancy, just enough to spot lows.

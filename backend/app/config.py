@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./stockpilot.db"
     token_expire_minutes: int = 1440
     cors_origins: str = "http://localhost:5201,http://127.0.0.1:5201"
+    # Shared password for the demo users; a random one is generated when empty
+    demo_password: str = ""
     login_max_failures: int = 5
     login_window_seconds: int = 900
 

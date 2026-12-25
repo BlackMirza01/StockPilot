@@ -1,10 +1,10 @@
 """Load demo data. Safe to re-run — bails if admin already exists."""
 
-import os
 import secrets
 from decimal import Decimal
 
 from app.auth import hash_password
+from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.models import (
     MovementType,
@@ -63,7 +63,7 @@ def seed() -> None:
             print("already seeded, skipping")
             return
 
-        demo_password = os.environ.get("STOCKPILOT_DEMO_PASSWORD") or secrets.token_urlsafe(12)
+        demo_password = get_settings().demo_password or secrets.token_urlsafe(12)
         pw_hash = hash_password(demo_password)
         users = [
             User(

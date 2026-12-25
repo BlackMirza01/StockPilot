@@ -28,8 +28,8 @@ const NAV: { id: Page; label: string }[] = [
 ]
 
 function Login({ onLogin }: { onLogin: (s: Session) => void }) {
-  const [email, setEmail] = useState('admin@stockpilot.local')
-  const [password, setPassword] = useState('password123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
   async function submit(e: FormEvent) {

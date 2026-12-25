@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+# "pwd -W" gives a native path under Git Bash on Windows
+ROOT="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"
+PYTHON=python3
+"$PYTHON" -c "" 2>/dev/null || PYTHON=python
 
 # backend
 cd "$ROOT/backend"
 if [[ ! -d .venv ]]; then
-  python3 -m venv .venv
-  .venv/bin/pip install -r requirements.txt
+  "$PYTHON" -m venv .venv
 fi
+# virtualenvs keep their programs in Scripts/ on Windows and bin/ elsewhere
+VENV_BIN=.venv/bin
+[[ -d .venv/Scripts ]] && VENV_BIN=.venv/Scripts
+"$VENV_BIN/python" -m pip install -q -r requirements.txt
 if [[ ! -f .env ]]; then
-  printf 'STOCKPILOT_SECRET_KEY=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" > .env
+  printf 'STOCKPILOT_SECRET_KEY=%s\n' "$("$PYTHON" -c 'import secrets; print(secrets.token_urlsafe(48))')" > .env
 fi
 export PYTHONPATH=.
-.venv/bin/python -m app.seed
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8101 &
+"$VENV_BIN/python" -m app.seed
+"$VENV_BIN/python" -m uvicorn app.main:app --host 127.0.0.1 --port 8101 &
 API_PID=$!
 
 cleanup() {

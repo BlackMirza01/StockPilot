@@ -1,13 +1,17 @@
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+# ruff: noqa: E402
+import os
 
+os.environ.setdefault("STOCKPILOT_SECRET_KEY", "test-only-key-0123456789abcdef0123456789")
+
+import pytest
 from app.auth import create_access_token, hash_password
 from app.db import Base, get_db
 from app.main import create_app
 from app.models import Product, Role, User, Warehouse
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 
 @pytest.fixture()

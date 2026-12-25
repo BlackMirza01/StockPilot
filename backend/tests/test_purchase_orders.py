@@ -72,10 +72,6 @@ def test_po_receive_creates_movements(client, auth_headers, catalog):
 def test_po_cannot_skip_to_received(client, auth_headers, catalog):
     buyer = auth_headers("buyer")
     supplier = _make_supplier(client, buyer)
-    # unique code already used if previous test ran in same db — use different via admin recreate
-    # actually each test gets fresh db from fixture, so SUP1 is fine... wait, _make_supplier uses SUP1
-    # and this is a separate test with fresh db. OK.
-
     p, wh = catalog["p1"], catalog["wh_a"]
     create = client.post(
         "/api/purchase-orders",
@@ -93,3 +89,35 @@ def test_po_cannot_skip_to_received(client, auth_headers, catalog):
         json={"status": "received"},
     )
     assert bad.status_code == 409
+
+
+def test_receive_retry_with_same_key_is_not_double_counted(client, auth_headers, catalog):
+    buyer = auth_headers("buyer")
+    supplier = _make_supplier(client, buyer)
+    p, wh = catalog["p1"], catalog["wh_a"]
+    po = client.post(
+        "/api/purchase-orders",
+        headers=buyer,
+        json={
+            "supplier_id": supplier["id"],
+            "warehouse_id": wh.id,
+            "lines": [{"product_id": p.id, "quantity_ordered": 20, "unit_price": "4.50"}],
+        },
+    ).json()
+    for status in ("approved", "sent"):
+        client.post(f"/api/purchase-orders/{po['id']}/status", headers=buyer, json={"status": status})
+    line_id = po["lines"][0]["id"]
+
+    headers = {**auth_headers("operator"), "Idempotency-Key": "receive-1"}
+    body = {"lines": [{"line_id": line_id, "quantity": 8}]}
+    first = client.post(f"/api/purchase-orders/{po['id']}/receive", headers=headers, json=body)
+    retry = client.post(f"/api/purchase-orders/{po['id']}/receive", headers=headers, json=body)
+
+    assert first.status_code == 200
+    assert retry.status_code == 200
+    assert retry.json()["lines"][0]["quantity_received"] == 8
+
+    stock = client.get("/api/stock", headers=auth_headers("operator")).json()
+    row = next(x for x in stock if x["product_id"] == p.id and x["warehouse_id"] == wh.id)
+    assert row["on_hand"] == 8
+    assert row["on_order"] == 12

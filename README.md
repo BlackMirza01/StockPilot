@@ -2,6 +2,31 @@
 
 Multi-warehouse inventory and purchasing. Append-only stock movements with a cached stock_levels table, purchase orders, JWT roles.
 
+## What was fixed and improved
+
+After the first version, the project went through a round of review, fixes and testing. The commit history shows each step.
+
+**Security**
+
+- The app refuses to start without a strong secret key. Keys and demo passwords come from `.env` instead of the source code.
+- Login attempts are limited to 5 failures per 15 minutes for each address and email.
+- Deactivated users can no longer sign in.
+- Cross-origin access is limited to listed origins, methods and headers.
+
+**Correctness**
+
+- Retrying a purchase order receipt with the same idempotency key no longer counts the stock twice.
+
+**Setup and packages**
+
+- `run.sh` now also works on Windows (Git Bash).
+
+**Testing**
+
+- 23 automated backend tests pass, including new ones for these fixes.
+- The app was started from a clean copy, then checked for page loading, login, rejected wrong passwords and API responses.
+- GitHub Actions runs linting, tests, dependency audits and a secret scan on every push.
+
 ## Stack
 
 - Backend: FastAPI + SQLAlchemy 2 + SQLite on `:8101`

@@ -1,5 +1,7 @@
 """Load demo data. Safe to re-run — bails if admin already exists."""
 
+import os
+import secrets
 from decimal import Decimal
 
 from app.auth import hash_password
@@ -61,29 +63,31 @@ def seed() -> None:
             print("already seeded, skipping")
             return
 
+        demo_password = os.environ.get("STOCKPILOT_DEMO_PASSWORD") or secrets.token_urlsafe(12)
+        pw_hash = hash_password(demo_password)
         users = [
             User(
                 email="admin@stockpilot.local",
                 full_name="Admin User",
-                hashed_password=hash_password("password123"),
+                hashed_password=pw_hash,
                 role=Role.admin,
             ),
             User(
                 email="buyer@stockpilot.local",
                 full_name="Bea Buyer",
-                hashed_password=hash_password("password123"),
+                hashed_password=pw_hash,
                 role=Role.buyer,
             ),
             User(
                 email="ops@stockpilot.local",
                 full_name="Ollie Operator",
-                hashed_password=hash_password("password123"),
+                hashed_password=pw_hash,
                 role=Role.operator,
             ),
             User(
                 email="viewer@stockpilot.local",
                 full_name="Vera Viewer",
-                hashed_password=hash_password("password123"),
+                hashed_password=pw_hash,
                 role=Role.viewer,
             ),
         ]
@@ -234,7 +238,7 @@ def seed() -> None:
 
         db.commit()
         print(f"seeded {len(products)} products, {len(warehouses)} warehouses, {len(users)} users")
-        print("login: admin@stockpilot.local / password123")
+        print(f"demo users: admin@, buyer@, ops@, viewer@stockpilot.local / {demo_password}")
     finally:
         db.close()
 

@@ -1,7 +1,6 @@
 """Naive 4-week moving average + reorder suggestions. Sync is fine at this scale."""
 
 from datetime import timedelta
-from decimal import Decimal
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session

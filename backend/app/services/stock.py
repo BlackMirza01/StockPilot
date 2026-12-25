@@ -33,7 +33,7 @@ def get_or_create_level(db: Session, product_id: int, warehouse_id: int) -> Stoc
         level = StockLevel(product_id=product_id, warehouse_id=warehouse_id)
         db.add(level)
         db.flush()
-        # re-lock after insert — SQLite ignores FOR UPDATE but keeps the pattern honest
+        # Lock the freshly inserted row too. SQLite ignores FOR UPDATE; PostgreSQL takes the lock.
         level = (
             db.query(StockLevel)
             .filter(StockLevel.product_id == product_id, StockLevel.warehouse_id == warehouse_id)
@@ -47,15 +47,8 @@ def _signed_qty(movement_type: MovementType, quantity: int) -> int:
     if quantity <= 0:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="quantity must be > 0")
     if movement_type == MovementType.adjustment:
-        # adjustment.quantity is the delta; caller passes absolute positive and we need signed
-        # For adjustments we accept signed via a convention: use notes? Nah —
-        # MovementCreate always sends positive qty. For adjustments the API uses a
-        # separate signed_quantity field... Actually let's treat adjustment quantity
-        # as the delta magnitude and require movement_type + a sign flag.
-        # Simpler: for adjustments, quantity in create is absolute delta and we
-        # look at a direction. Easiest path used below: callers pass signed via
-        # the service's adjustment_delta param.
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="use apply_adjustment for adjustments")
+        # Adjustments carry a signed delta, so they are posted through signed_delta.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="adjustments need a signed delta")
     if movement_type in OUTBOUND:
         return -quantity
     if movement_type in INBOUND:

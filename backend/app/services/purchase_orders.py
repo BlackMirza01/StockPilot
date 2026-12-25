@@ -8,6 +8,7 @@ from app.models import (
     PurchaseOrder,
     PurchaseOrderLine,
     StockLevel,
+    StockMovement,
     Supplier,
     User,
     Warehouse,
@@ -128,6 +129,15 @@ def receive_po(
     po = db.get(PurchaseOrder, po_id)
     if not po:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="PO not found")
+    if idempotency_key:
+        replayed = (
+            db.query(StockMovement.id)
+            .filter(StockMovement.idempotency_key.startswith(f"{idempotency_key}:line:", autoescape=True))
+            .first()
+        )
+        if replayed:
+            # Retried request: it was already applied, so return the current state untouched.
+            return po
     if po.status not in RECEIVABLE:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"PO status {po.status.value} is not receivable")
 
@@ -138,6 +148,8 @@ def receive_po(
         if not line:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Line {receipt['line_id']} not on PO")
         qty = receipt["quantity"]
+
+        key = f"{idempotency_key}:line:{line.id}" if idempotency_key else None
         remaining = line.quantity_ordered - line.quantity_received
         if qty > remaining:
             raise HTTPException(
@@ -145,7 +157,6 @@ def receive_po(
                 detail=f"Line {line.id}: only {remaining} remaining",
             )
 
-        key = f"{idempotency_key}:line:{line.id}" if idempotency_key else None
         apply_movement(
             db,
             product_id=line.product_id,

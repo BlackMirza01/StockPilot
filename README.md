@@ -2,24 +2,18 @@
 
 Multi-warehouse inventory and purchasing. Append-only stock movements with a cached stock_levels table, purchase orders, JWT roles.
 
-## What was fixed and improved
+## Challenges and fixes
 
 After the first version, the project went through a round of review, fixes and testing. The commit history shows each step.
 
-**Security**
-
-- The app refuses to start without a strong secret key. Keys and demo passwords come from `.env` instead of the source code.
-- Login attempts are limited to 5 failures per 15 minutes for each address and email.
-- Deactivated users can no longer sign in.
-- Cross-origin access is limited to listed origins, methods and headers.
-
-**Correctness**
-
-- Retrying a purchase order receipt with the same idempotency key no longer counts the stock twice.
-
-**Setup and packages**
-
-- `run.sh` now also works on Windows (Git Bash).
+| Problem | Fix |
+|---|---|
+| Keys and demo passwords were in the source code | They come from `.env`, and the app won't start without a strong secret key |
+| Login attempts were not limited | 5 failures per 15 minutes are allowed for each address and email |
+| Deactivated users could still sign in | Their sign-in is rejected |
+| Cross-origin access was too open | Only listed origins, methods and headers are allowed |
+| Retrying a purchase order receipt could count stock twice | A retry with the same idempotency key is counted once |
+| `run.sh` did not work on Windows | It now works in Git Bash |
 
 **Testing**
 

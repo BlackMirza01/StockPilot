@@ -8,7 +8,6 @@ After the first version, the project went through a round of review, fixes and t
 
 | Problem | Fix |
 |---|---|
-| Keys and demo passwords were in the source code | They come from `.env`, and the app won't start without a strong secret key |
 | Login attempts were not limited | 5 failures per 15 minutes are allowed for each address and email |
 | Deactivated users could still sign in | Their sign-in is rejected |
 | Cross-origin access was too open | Only listed origins, methods and headers are allowed |
